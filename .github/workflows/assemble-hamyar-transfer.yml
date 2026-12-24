@@ -5,7 +5,6 @@ on:
     branches:
       - hamyar-download-0.4.18
     paths:
-      - ".hamyar-transfer/chunks/**"
       - ".github/workflows/assemble-hamyar-transfer.yml"
   workflow_dispatch:
 
@@ -32,6 +31,22 @@ jobs:
           test "$(stat -c %s dist/HamyarSystem-Setup-0.4.18-test-x64.exe)" = "38663131"
           echo "288ef3858b62024f2c47d538adfacfdcf6cf4efb8dc76f1a635a3a2973154593  dist/HamyarSystem-Setup-0.4.18-test-x64.exe" | sha256sum --check
           file dist/HamyarSystem-Setup-0.4.18-test-x64.exe
+
+      - name: Create a clean raw-download branch for direct file delivery
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/hamyar-download"
+          cp dist/HamyarSystem-Setup-0.4.18-test-x64.exe "$RUNNER_TEMP/hamyar-download/HamyarSystem-Setup-0.4.18-test-x64.exe"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout --orphan hamyar-installer-download
+          git rm -rf . >/dev/null 2>&1 || true
+          mkdir -p downloads
+          cp "$RUNNER_TEMP/hamyar-download/HamyarSystem-Setup-0.4.18-test-x64.exe" downloads/
+          git add downloads/HamyarSystem-Setup-0.4.18-test-x64.exe
+          git commit -m "Publish verified Hamyar System 0.4.18 Windows installer"
+          git push origin HEAD:refs/heads/hamyar-installer-download --force
 
       - name: Publish public download release
         env:
