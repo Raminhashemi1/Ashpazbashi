@@ -1,0 +1,1 @@
+Hamyar System 0.4.18 installer binary handoff. Reassemble only part-01.bin through part-52.bin in lexical order.
