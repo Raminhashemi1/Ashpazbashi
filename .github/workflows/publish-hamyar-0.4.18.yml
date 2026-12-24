@@ -1,0 +1,52 @@
+name: Publish verified Hamyar System 0.4.18 installer
+
+on:
+  push:
+    branches:
+      - hamyar-installer-0.4.18-transfer
+    paths:
+      - ".transfer/parts/**"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout installer parts
+        uses: actions/checkout@v4
+
+      - name: Reassemble and verify the installer
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          cat .transfer/parts/part-* > dist/HamyarSystem-Setup-0.4.18-test-x64.exe
+          file="dist/HamyarSystem-Setup-0.4.18-test-x64.exe"
+          test -s "$file"
+          test "$(stat -c %s "$file")" -eq 38663131
+          echo "288ef3858b62024f2c47d538adfacfdcf6cf4efb8dc76f1a635a3a2973154593  $file" | sha256sum --check
+          file "$file"
+
+      - name: Publish direct-download release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          tag="hamyar-system-v0.4.18-test"
+          file="dist/HamyarSystem-Setup-0.4.18-test-x64.exe"
+          gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 || \
+            gh release create "$tag" --repo "$GITHUB_REPOSITORY" \
+              --title "Hamyar System 0.4.18-test Windows x64" \
+              --notes "Verified Windows x64 installer. Size: 38,663,131 bytes. SHA-256: 288ef3858b62024f2c47d538adfacfdcf6cf4efb8dc76f1a635a3a2973154593."
+          gh release upload "$tag" "$file" --repo "$GITHUB_REPOSITORY" --clobber
+          remote_size=$(gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[] | select(.name == "HamyarSystem-Setup-0.4.18-test-x64.exe") | .size')
+          test "$remote_size" = "38663131"
+          mkdir -p verify
+          gh release download "$tag" --repo "$GITHUB_REPOSITORY" --pattern "HamyarSystem-Setup-0.4.18-test-x64.exe" --dir verify
+          cmp "$file" "verify/HamyarSystem-Setup-0.4.18-test-x64.exe"
+          sha256sum "verify/HamyarSystem-Setup-0.4.18-test-x64.exe"
