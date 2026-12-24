@@ -1,0 +1,53 @@
+name: Assemble verified Hamyar installer transfer
+
+on:
+  push:
+    branches:
+      - hamyar-download-0.4.18
+    paths:
+      - ".hamyar-transfer/chunks/**"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  assemble:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout transfer branch
+        uses: actions/checkout@v4
+        with:
+          ref: hamyar-download-0.4.18
+          fetch-depth: 0
+
+      - name: Assemble and verify original installer
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          find .hamyar-transfer/chunks -maxdepth 1 -type f -name '*.b64' | sort -V | xargs cat > dist/installer.b64
+          base64 --decode dist/installer.b64 > dist/HamyarSystem-Setup-0.4.18-test-x64.exe
+          test "$(stat -c %s dist/HamyarSystem-Setup-0.4.18-test-x64.exe)" = "38663131"
+          echo "288ef3858b62024f2c47d538adfacfdcf6cf4efb8dc76f1a635a3a2973154593  dist/HamyarSystem-Setup-0.4.18-test-x64.exe" | sha256sum --check
+          file dist/HamyarSystem-Setup-0.4.18-test-x64.exe
+
+      - name: Publish public download release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          tag="hamyar-system-v0.4.18-download"
+          asset="dist/HamyarSystem-Setup-0.4.18-test-x64.exe"
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$tag" "$asset" --repo "$GITHUB_REPOSITORY" --clobber
+          else
+            gh release create "$tag" "$asset" --repo "$GITHUB_REPOSITORY" \
+              --title "Hamyar System 0.4.18-test — Windows x64" \
+              --notes "Verified Windows x64 installer. Original size: 38,663,131 bytes. SHA-256: 288ef3858b62024f2c47d538adfacfdcf6cf4efb8dc76f1a635a3a2973154593."
+          fi
+          mkdir -p verify
+          gh release download "$tag" --repo "$GITHUB_REPOSITORY" --pattern "HamyarSystem-Setup-0.4.18-test-x64.exe" --dir verify
+          test "$(stat -c %s verify/HamyarSystem-Setup-0.4.18-test-x64.exe)" = "38663131"
+          echo "288ef3858b62024f2c47d538adfacfdcf6cf4efb8dc76f1a635a3a2973154593  verify/HamyarSystem-Setup-0.4.18-test-x64.exe" | sha256sum --check
