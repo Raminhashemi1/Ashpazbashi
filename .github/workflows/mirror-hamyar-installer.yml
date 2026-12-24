@@ -1,0 +1,49 @@
+name: Mirror Hamyar System Windows installer
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  mirror-installer:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download installer from the private Hamyar release
+        env:
+          GH_TOKEN: ${{ secrets.HAMYAR_REPO_READ_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -z "${GH_TOKEN:-}" ]]; then
+            echo "Missing repository secret: HAMYAR_REPO_READ_TOKEN"
+            exit 1
+          fi
+          mkdir -p dist
+          gh release download v0.4.17-test \
+            --repo Raminhashemi1/Hamyar-System \
+            --pattern "HamyarSystem-Setup-0.4.17-test-x64.exe" \
+            --dir dist
+          file="dist/HamyarSystem-Setup-0.4.17-test-x64.exe"
+          test -s "$file"
+          test "$(stat -c%s "$file")" -eq 38668501
+          echo "555764e6562a3582f75e27d8180c2f80ef6d45eaeb8d506b80e7bcb9bd53a3bb  $file" | sha256sum --check -
+
+      - name: Publish installer as an Ashpazbashi release asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          tag="hamyar-system-v0.4.17-mirror"
+          gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 || \
+            gh release create "$tag" \
+              --repo "$GITHUB_REPOSITORY" \
+              --title "Hamyar System 0.4.17 Windows installer" \
+              --notes "Public download mirror for the Windows x64 installer only. Hamyar System source code remains in its private repository."
+          gh release upload "$tag" \
+            "dist/HamyarSystem-Setup-0.4.17-test-x64.exe" \
+            --repo "$GITHUB_REPOSITORY" --clobber
+          gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json assets \
+            --jq '.assets[] | select(.name == "HamyarSystem-Setup-0.4.17-test-x64.exe") | [.name, .size] | @tsv'
