@@ -1,0 +1,53 @@
+name: Publish verified Hamyar installer from binary handoff
+
+on:
+  push:
+    branches:
+      - hamyar-binary-public-bridge-0.4.18
+    paths:
+      - ".handoff/parts/**"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout handoff branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref }}
+
+      - name: Reassemble and verify Windows x64 installer
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          cat .handoff/parts/part-*.bin > dist/HamyarSystem-Setup-0.4.18-test-x64.exe
+          test "$(stat -c %s dist/HamyarSystem-Setup-0.4.18-test-x64.exe)" = "38663131"
+          echo "288ef3858b62024f2c47d538adfacfdcf6cf4efb8dc76f1a635a3a2973154593  dist/HamyarSystem-Setup-0.4.18-test-x64.exe" | sha256sum --check
+          sha256sum dist/HamyarSystem-Setup-0.4.18-test-x64.exe
+
+      - name: Publish public release asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          tag="hamyar-system-v0.4.18-public-download"
+          file="dist/HamyarSystem-Setup-0.4.18-test-x64.exe"
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$tag" "$file" --repo "$GITHUB_REPOSITORY" --clobber
+          else
+            gh release create "$tag" "$file" --repo "$GITHUB_REPOSITORY" \
+              --title "Hamyar System 0.4.18-test Windows x64" \
+              --notes "Verified Windows x64 installer. SHA-256: 288ef3858b62024f2c47d538adfacfdcf6cf4efb8dc76f1a635a3a2973154593"
+          fi
+          remote_size=$(gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[] | select(.name == "HamyarSystem-Setup-0.4.18-test-x64.exe") | .size')
+          test "$remote_size" = "38663131"
+          mkdir -p verify
+          gh release download "$tag" --repo "$GITHUB_REPOSITORY" --pattern "HamyarSystem-Setup-0.4.18-test-x64.exe" --dir verify
+          cmp "$file" "verify/HamyarSystem-Setup-0.4.18-test-x64.exe"
+          echo "Public release asset size and byte-for-byte verification succeeded."
