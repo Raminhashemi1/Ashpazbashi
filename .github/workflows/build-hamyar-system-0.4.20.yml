@@ -1,0 +1,156 @@
+name: Build Hamyar System 0.4.20 from private source
+
+on:
+  push:
+    branches:
+      - hamyar-system-build-0.4.20
+    paths:
+      - ".github/workflows/build-hamyar-system-0.4.20.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: hamyar-system-0.4.20-public-build
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build, test and publish Hamyar System 0.4.20
+    runs-on: windows-2022
+    timeout-minutes: 45
+    steps:
+      - name: Validate private repository read token
+        shell: pwsh
+        env:
+          HAMYAR_REPO_READ_TOKEN: ${{ secrets.HAMYAR_REPO_READ_TOKEN }}
+        run: |
+          if ([string]::IsNullOrWhiteSpace($env:HAMYAR_REPO_READ_TOKEN)) {
+            throw "The Ashpazbashi repository secret HAMYAR_REPO_READ_TOKEN is missing."
+          }
+
+      - name: Checkout private Hamyar source at the reviewed commit
+        uses: actions/checkout@v4
+        with:
+          repository: Raminhashemi1/Hamyar-System
+          ref: e4e79cbd1e64bbd0fc43219e7fee4832f59e6dca
+          token: ${{ secrets.HAMYAR_REPO_READ_TOKEN }}
+          path: source
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Confirm exact source revision
+        shell: pwsh
+        run: |
+          $actual = (git -C source rev-parse HEAD).Trim()
+          $expected = "e4e79cbd1e64bbd0fc43219e7fee4832f59e6dca"
+          if ($actual -ne $expected) { throw "Private source revision mismatch: $actual" }
+          "Building private Hamyar source commit $actual"
+
+      - name: Setup .NET 10 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Install ImageMagick for branded application icon
+        run: choco install imagemagick.app --yes --no-progress
+
+      - name: Generate multi-resolution Windows icon
+        shell: pwsh
+        run: |
+          magick -background white source/HamyarSystem/Assets/HamyarSystem.svg -define icon:auto-resize=256,128,64,48,32,16 source/HamyarSystem/Assets/HamyarSystem.ico
+          if (!(Test-Path source/HamyarSystem/Assets/HamyarSystem.ico)) { throw "Application icon was not generated" }
+
+      - name: Restore
+        run: dotnet restore source/HamyarSystem/HamyarSystem.csproj
+
+      - name: Run SQLite and application smoke tests
+        run: dotnet run --project source/HamyarSystem/HamyarSystem.csproj -c Release -- --self-test
+
+      - name: Show smoke test failure details
+        if: failure()
+        shell: pwsh
+        run: |
+          $p = Join-Path $env:TEMP "HamyarSystem-SmokeTest-Failure.txt"
+          if (Test-Path $p) { Get-Content $p }
+
+      - name: Publish Windows x64
+        run: dotnet publish source/HamyarSystem/HamyarSystem.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=false -p:IncludeNativeLibrariesForSelfExtract=true -o source/artifacts/publish
+
+      - name: Install Inno Setup
+        run: choco install innosetup --yes --no-progress
+
+      - name: Build Windows installer
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force source/artifacts/installer | Out-Null
+          iscc source/Installer/HamyarSystem.iss
+          $installer = "source/artifacts/installer/HamyarSystem-Setup-0.4.20-test-x64.exe"
+          if (!(Test-Path $installer)) { throw "Windows installer was not created" }
+
+      - name: Smoke-test installed Windows app
+        shell: pwsh
+        run: |
+          $installer = "source/artifacts/installer/HamyarSystem-Setup-0.4.20-test-x64.exe"
+          $installDir = Join-Path $env:RUNNER_TEMP "HamyarSystem-InstallSmoke"
+          $installLog = Join-Path $env:RUNNER_TEMP "HamyarSystem-InstallSmoke.log"
+          if (Test-Path $installDir) { Remove-Item $installDir -Recurse -Force }
+          $install = Start-Process -FilePath $installer -ArgumentList @("/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/DIR=$installDir", "/LOG=$installLog") -Wait -PassThru
+          if ($install.ExitCode -ne 0) {
+            if (Test-Path $installLog) { Get-Content $installLog -Tail 40 }
+            throw "Silent installation failed with exit code $($install.ExitCode)"
+          }
+          $app = Join-Path $installDir "HamyarSystem.exe"
+          if (!(Test-Path $app)) { throw "Installed application executable was not found" }
+          $selfTest = Start-Process -FilePath $app -ArgumentList "--self-test" -Wait -PassThru -NoNewWindow
+          if ($selfTest.ExitCode -ne 0) { throw "Installed application self-test failed with exit code $($selfTest.ExitCode)" }
+          $uninstaller = Join-Path $installDir "unins000.exe"
+          if (!(Test-Path $uninstaller)) { throw "Uninstaller was not created" }
+          $uninstall = Start-Process -FilePath $uninstaller -ArgumentList @("/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART") -Wait -PassThru
+          if ($uninstall.ExitCode -ne 0) { throw "Silent uninstall failed with exit code $($uninstall.ExitCode)" }
+          if (Test-Path $app) { throw "Application executable remains after uninstall" }
+
+      - name: Create portable Windows x64 ZIP and checksums
+        shell: pwsh
+        run: |
+          $portable = "source/artifacts/installer/HamyarSystem-Windows-x64-TestBuild-0.4.20.zip"
+          Compress-Archive -Path "source/artifacts/publish/*" -DestinationPath $portable -CompressionLevel Optimal -Force
+          if (!(Test-Path $portable)) { throw "Portable ZIP was not created" }
+          $installer = "source/artifacts/installer/HamyarSystem-Setup-0.4.20-test-x64.exe"
+          $checksums = @($installer,$portable) | ForEach-Object {
+            $hash = Get-FileHash $_ -Algorithm SHA256
+            "$($hash.Hash.ToLowerInvariant())  $([IO.Path]::GetFileName($_))"
+          }
+          $checksums | Set-Content "source/artifacts/installer/SHA256SUMS.txt" -Encoding utf8
+
+      - name: Publish verified public installer release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $tag = "hamyar-system-v0.4.20-test"
+          $installer = "source/artifacts/installer/HamyarSystem-Setup-0.4.20-test-x64.exe"
+          $portable = "source/artifacts/installer/HamyarSystem-Windows-x64-TestBuild-0.4.20.zip"
+          $checksums = "source/artifacts/installer/SHA256SUMS.txt"
+          gh release view $tag --repo $env:GITHUB_REPOSITORY *> $null
+          if ($LASTEXITCODE -eq 0) {
+            gh release upload $tag $installer $portable $checksums --repo $env:GITHUB_REPOSITORY --clobber
+          } else {
+            gh release create $tag $installer $portable $checksums --repo $env:GITHUB_REPOSITORY --target $env:GITHUB_SHA --title "Hamyar System 0.4.20-test — Windows x64" --notes "Windows x64 test installer built from private Hamyar-System commit e4e79cbd1e64bbd0fc43219e7fee4832f59e6dca. Source code remains in the private repository. This release is published only after SQLite smoke tests, Windows publish, silent install, installed-app self-test and silent uninstall pass." --prerelease
+          }
+          if ($LASTEXITCODE -ne 0) { throw "Publishing the public installer release failed" }
+          New-Item -ItemType Directory -Force verify | Out-Null
+          gh release download $tag --repo $env:GITHUB_REPOSITORY --pattern "HamyarSystem-Setup-0.4.20-test-x64.exe" --dir verify
+          gh release download $tag --repo $env:GITHUB_REPOSITORY --pattern "HamyarSystem-Windows-x64-TestBuild-0.4.20.zip" --dir verify
+          foreach ($name in @("HamyarSystem-Setup-0.4.20-test-x64.exe","HamyarSystem-Windows-x64-TestBuild-0.4.20.zip")) {
+            $local = Get-FileHash (Join-Path "source/artifacts/installer" $name) -Algorithm SHA256
+            $remote = Get-FileHash (Join-Path "verify" $name) -Algorithm SHA256
+            if ($local.Hash -ne $remote.Hash) { throw "Published asset failed SHA-256 verification: $name" }
+          }
+
+      - name: Remove private source from runner workspace
+        if: always()
+        shell: pwsh
+        run: |
+          if (Test-Path source) { Remove-Item source -Recurse -Force }
