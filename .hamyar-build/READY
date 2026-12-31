@@ -1,1 +1,1 @@
-Build Hamyar System 0.4.21 from reviewed private source commit d86f89034a702a9673d942b1163446d464f263ce. Purchase-invoice smoke assertion updated for the five-level subsidiary-ledger mapping.
+Build Hamyar System 0.4.21 from reviewed private source commit 3ddb3d05c6040c083945909de66b9ab4315914d8. Purchase-invoice smoke assertion resolves legacy parent accounts through AccountCodeAliases and AccountDefaultLedgers.
