@@ -56,3 +56,11 @@ jobs:
             --jq '.assets[] | select(.name == "HamyarSystem-Setup-0.4.19-test-x64.exe") | .size')
           test "$asset_size" -eq 38674736
           echo "Verified public mirror asset size: $asset_size bytes"
+
+      - name: Upload installer to GitHub Actions Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: HamyarSystem-0.4.19-Windows-x64
+          path: dist/HamyarSystem-Setup-0.4.19-test-x64.exe
+          if-no-files-found: error
+          retention-days: 30
