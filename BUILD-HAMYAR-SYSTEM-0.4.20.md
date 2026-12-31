@@ -1,54 +1,30 @@
-# راهنمای ساخت همیار سیستم ۰٫۴٫۲۰
+# وضعیت ساخت همیار سیستم ۰٫۴٫۲۰
 
 ## وضعیت فعلی
 
-Workflow ساخت ویندوز در همین شاخه قرار دارد:
+سورس برنامه در مخزن خصوصی Raminhashemi1/Hamyar-System نگهداری می‌شود. هیچ سورس خصوصی به مخزن عمومی منتقل نشده است.
 
-`.github/workflows/build-hamyar-system-0.4.20.yml`
+### مسیرهای بررسی‌شده
 
-سورس برنامه در مخزن خصوصی `Raminhashemi1/Hamyar-System` باقی می‌ماند. Workflow عمومی فقط با مجوز خواندن، سورس را روی Runner ویندوز دریافت می‌کند و پس از موفقیت آزمون‌ها، فایل نصب و ZIP را منتشر می‌کند.
+- Build مستقیم خصوصی روی windows-2022، windows-2025، ubuntu-latest و ubuntu-22.04 پیش از اولین Step متوقف شده‌اند.
+- Probeهای تکمیلی ubuntu-slim، windows-11-arm، ubuntu-24.04-arm و windows-2025-vs2026 نیز بدون تخصیص Runner پایان یافته‌اند.
+- اجرای عمومی مستقل Runner در مخزن Ashpazbashi موفق بوده، اما مسیر Checkout سورس خصوصی به Secret خواندن مخزن نیاز دارد. این مسیر به‌عنوان راهکار عملیاتی دنبال نمی‌شود و از کاربر Token درخواست نمی‌شود.
 
-نسخه سورس برای این Build دقیقاً روی Commit زیر قفل شده است:
+### مسیر انتقال باینری
 
-`10fc715076584d0bae2d9449085ca5869ed91dac`
+شاخه hamyar-binary-transfer-0.4.20 و Workflow زیر برای انتقال امن فایل‌های خروجی آماده‌اند:
 
-## تنها اقدام لازم برای دسترسی خصوصی
+.github/workflows/assemble-hamyar-0.4.20-transfer.yml
 
-در GitHub یک Fine-grained Personal Access Token بسازید با این محدودیت‌ها:
+این Workflow فقط EXE، ZIP و checksum را از قطعات Base64 بازسازی می‌کند، SHA-256 را کنترل می‌کند و فایل منتشرشده را byte-for-byte بررسی می‌کند. سورس برنامه در مخزن خصوصی باقی می‌ماند.
 
-- Resource owner: `Raminhashemi1`
-- Repository access: فقط `Hamyar-System`
-- Repository permissions: `Contents: Read-only`
+این مسیر پس از Build خصوصی موفق و دریافت Artifact معتبر قابل استفاده است؛ در حال حاضر Artifact نسخه ۰٫۴٫۲۰ وجود ندارد.
 
-سپس در مخزن عمومی `Raminhashemi1/Ashpazbashi` بروید به:
+## وضعیت تحویل
 
-`Settings → Secrets and variables → Actions → New repository secret`
+- آخرین نسخه تأییدشده: v0.4.19-test.
+- نسخه ۰٫۴٫۲۰ هنوز Build نشده است.
+- هیچ Setup، ZIP یا checksum معتبر ۰٫۴٫۲۰ تولید یا منتشر نشده است.
+- PR شماره ۱۵ در مخزن خصوصی Draft باقی می‌ماند تا Build واقعی و آزمون‌های لازم با موفقیت انجام شوند.
 
-نام Secret را دقیقاً این بگذارید:
-
-`HAMYAR_REPO_READ_TOKEN`
-
-مقدار Token را فقط در GitHub ثبت کنید؛ آن را در چت یا داخل کد قرار ندهید.
-
-## اجرای Build
-
-پس از ثبت Secret، از مسیر زیر Workflow را اجرا کنید:
-
-`Actions → Build Hamyar System 0.4.20 from private source → Run workflow`
-
-Branch را `hamyar-system-build-0.4.20` انتخاب کنید.
-
-Workflow این کنترل‌ها را انجام می‌دهد:
-1. دریافت سورس خصوصی در Commit مشخص‌شده؛
-2. Restore و اجرای آزمون‌های SQLite و برنامه؛
-3. انتشار نسخه Windows x64؛
-4. ساخت Inno Setup؛
-5. نصب بی‌صدا، اجرای self-test و حذف نصب؛
-6. ساخت ZIP قابل‌حمل و SHA-256؛
-7. انتشار عمومی فقط پس از موفقیت تمام کنترل‌ها و راستی‌آزمایی فایل‌های منتشرشده.
-
-سورس خصوصی در پایان Job از Workspace پاک می‌شود و به مخزن عمومی Commit نمی‌شود.
-
-## وضعیت انتشار
-
-تا زمانی که Build، آزمون‌ها و راستی‌آزمایی نصب موفق نشده‌اند، نسخه ۰٫۴٫۲۰ آماده نصب محسوب نمی‌شود. آخرین نسخه آزمایشی معتبر قبلی `v0.4.19-test` است.
+هیچ اقدام فنی از کاربر درخواست نمی‌شود. علت ریشه‌ای عدم تخصیص Runner از APIهای در دسترس این اتصال اثبات نشده است؛ نباید آن را بدون مدرک به Billing یا quota نسبت داد.
