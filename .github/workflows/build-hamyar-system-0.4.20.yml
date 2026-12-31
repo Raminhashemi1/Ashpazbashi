@@ -34,7 +34,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Raminhashemi1/Hamyar-System
-          ref: 13c6274351c7692d1d304b0ad7d4d734a38cb64d
+          ref: 39a56f0ac001c15cbfe1c5e66595574b19b00237
           token: ${{ secrets.HAMYAR_REPO_READ_TOKEN }}
           path: source
           fetch-depth: 1
@@ -44,7 +44,7 @@ jobs:
         shell: pwsh
         run: |
           $actual = (git -C source rev-parse HEAD).Trim()
-          $expected = "13c6274351c7692d1d304b0ad7d4d734a38cb64d"
+          $expected = "39a56f0ac001c15cbfe1c5e66595574b19b00237"
           if ($actual -ne $expected) { throw "Private source revision mismatch: $actual" }
           "Building private Hamyar source commit $actual"
 
@@ -137,7 +137,7 @@ jobs:
           if ($LASTEXITCODE -eq 0) {
             gh release upload $tag $installer $portable $checksums --repo $env:GITHUB_REPOSITORY --clobber
           } else {
-            gh release create $tag $installer $portable $checksums --repo $env:GITHUB_REPOSITORY --target $env:GITHUB_SHA --title "Hamyar System 0.4.20-test — Windows x64" --notes "Windows x64 test installer built from private Hamyar-System commit 13c6274351c7692d1d304b0ad7d4d734a38cb64d. Source code remains in the private repository. This release is published only after SQLite smoke tests, Windows publish, silent install, installed-app self-test and silent uninstall pass." --prerelease
+            gh release create $tag $installer $portable $checksums --repo $env:GITHUB_REPOSITORY --target $env:GITHUB_SHA --title "Hamyar System 0.4.20-test — Windows x64" --notes "Windows x64 test installer built from private Hamyar-System commit 39a56f0ac001c15cbfe1c5e66595574b19b00237. Source code remains in the private repository. This release is published only after SQLite smoke tests, Windows publish, silent install, installed-app self-test and silent uninstall pass." --prerelease
           }
           if ($LASTEXITCODE -ne 0) { throw "Publishing the public installer release failed" }
           New-Item -ItemType Directory -Force verify | Out-Null
