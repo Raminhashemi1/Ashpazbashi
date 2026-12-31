@@ -1,0 +1,62 @@
+name: Assemble verified Hamyar System 0.4.20 binary handoff
+
+on:
+  push:
+    branches:
+      - hamyar-binary-transfer-0.4.20
+    paths:
+      - ".hamyar-transfer/READY"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  assemble:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout binary handoff only
+        uses: actions/checkout@v4
+        with:
+          ref: hamyar-binary-transfer-0.4.20
+      - name: Assemble and verify installer and portable ZIP
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          find .hamyar-transfer/installer -maxdepth 1 -type f -name '*.b64' | sort -V | xargs cat > dist/installer.b64
+          find .hamyar-transfer/portable -maxdepth 1 -type f -name '*.b64' | sort -V | xargs cat > dist/portable.b64
+          test -s dist/installer.b64
+          test -s dist/portable.b64
+          base64 --decode dist/installer.b64 > dist/HamyarSystem-Setup-0.4.20-test-x64.exe
+          base64 --decode dist/portable.b64 > dist/HamyarSystem-Windows-x64-TestBuild-0.4.20.zip
+          test -s dist/HamyarSystem-Setup-0.4.20-test-x64.exe
+          test -s dist/HamyarSystem-Windows-x64-TestBuild-0.4.20.zip
+          (cd dist && sha256sum --check ../.hamyar-transfer/SHA256SUMS.txt)
+          file dist/HamyarSystem-Setup-0.4.20-test-x64.exe
+          file dist/HamyarSystem-Windows-x64-TestBuild-0.4.20.zip
+
+      - name: Publish verified binary-only release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          tag="hamyar-system-v0.4.20-test"
+          installer="dist/HamyarSystem-Setup-0.4.20-test-x64.exe"
+          portable="dist/HamyarSystem-Windows-x64-TestBuild-0.4.20.zip"
+          sums=".hamyar-transfer/SHA256SUMS.txt"
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$tag" "$installer" "$portable" "$sums" --repo "$GITHUB_REPOSITORY" --clobber
+          else
+            gh release create "$tag" "$installer" "$portable" "$sums" --repo "$GITHUB_REPOSITORY" \
+              --title "Hamyar System 0.4.20-test — Windows x64" \
+              --notes "Verified binary-only Windows x64 handoff. Source code remains in the private Hamyar-System repository. This release is created only after the private build has passed its smoke tests and installer verification." --prerelease
+          fi
+          mkdir -p verify
+          gh release download "$tag" --repo "$GITHUB_REPOSITORY" --pattern "HamyarSystem-Setup-0.4.20-test-x64.exe" --dir verify
+          gh release download "$tag" --repo "$GITHUB_REPOSITORY" --pattern "HamyarSystem-Windows-x64-TestBuild-0.4.20.zip" --dir verify
+          cmp "$installer" "verify/HamyarSystem-Setup-0.4.20-test-x64.exe"
+          cmp "$portable" "verify/HamyarSystem-Windows-x64-TestBuild-0.4.20.zip"
+          echo "Public binary release verified byte-for-byte."
