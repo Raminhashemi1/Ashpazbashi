@@ -27,7 +27,7 @@ jobs:
           HAMYAR_REPO_READ_TOKEN: ${{ secrets.HAMYAR_REPO_READ_TOKEN }}
         run: |
           if ([string]::IsNullOrWhiteSpace($env:HAMYAR_REPO_READ_TOKEN)) {
-            throw "The Ashpazbashi repository secret HAMYAR_REPO_READ_TOKEN is missing."
+            throw "HAMYAR_REPO_READ_TOKEN is missing. Create a Fine-grained PAT with Contents: Read-only access to the private Hamyar-System repository, then add it under Ashpazbashi Settings > Secrets and variables > Actions. See BUILD-HAMYAR-SYSTEM-0.4.20.md."
           }
 
       - name: Checkout private Hamyar source at the reviewed commit
