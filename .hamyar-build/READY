@@ -1,1 +1,1 @@
-Build Hamyar System 0.4.21 from reviewed private source commit 8a0dbe0d6a1ce5dc3623f5457d8f77091c11aa8a. Removed duplicate migration assertions that were running after test cleanup.
+Build Hamyar System 0.4.21 from reviewed private source commit ee63c33e6f007124c92204de0f25dd4d7d001245. Safe deletion of an unused custom control now removes only its empty default ledger; histories and operational links remain protected.
