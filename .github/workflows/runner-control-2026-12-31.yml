@@ -1,0 +1,48 @@
+name: Runner availability control - 2026-12-31
+
+on:
+  push:
+    branches:
+      - hamyar-binary-transfer-0.4.20
+    paths:
+      - ".github/workflows/runner-control-2026-12-31.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ubuntu-control:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Confirm public Ubuntu runner
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "PUBLIC_RUNNER_CONTROL=ubuntu"
+          uname -a
+          mkdir -p control-output
+          printf 'ubuntu runner allocated at %s\n' "$(date -u +%FT%TZ)" > control-output/ubuntu.txt
+      - name: Upload Ubuntu control artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: public-runner-control-ubuntu
+          path: control-output/ubuntu.txt
+          retention-days: 1
+
+  windows-control:
+    runs-on: windows-2022
+    steps:
+      - name: Confirm public Windows runner
+        shell: pwsh
+        run: |
+          Write-Host "PUBLIC_RUNNER_CONTROL=windows"
+          Get-ComputerInfo | Select-Object WindowsProductName, WindowsVersion, OsArchitecture
+          New-Item -ItemType Directory -Force control-output | Out-Null
+          "windows runner allocated at $([DateTime]::UtcNow.ToString('o'))" | Set-Content control-output/windows.txt
+      - name: Upload Windows control artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: public-runner-control-windows
+          path: control-output/windows.txt
+          retention-days: 1
