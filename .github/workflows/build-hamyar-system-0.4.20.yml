@@ -34,7 +34,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Raminhashemi1/Hamyar-System
-          ref: 8e91bde217cea232f051789683f1b3ad1f71df9d
+          ref: c39c10b42b9e0cef1315e46117307e37e9291311
           token: ${{ secrets.HAMYAR_REPO_READ_TOKEN }}
           path: source
           fetch-depth: 1
