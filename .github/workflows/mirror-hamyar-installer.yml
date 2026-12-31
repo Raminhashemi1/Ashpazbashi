@@ -14,7 +14,7 @@ jobs:
   mirror-installer:
     runs-on: ubuntu-latest
     steps:
-      - name: Download installer from the private Hamyar release
+      - name: Download and verify Hamyar System 0.4.19 installer
         env:
           GH_TOKEN: ${{ secrets.HAMYAR_REPO_READ_TOKEN }}
         shell: bash
@@ -25,18 +25,17 @@ jobs:
             exit 1
           fi
           mkdir -p dist
-          gh release download v0.4.18-test \
+          gh release download v0.4.19-test \
             --repo Raminhashemi1/Hamyar-System \
-            --pattern "HamyarSystem-Setup-0.4.18-test-x64.exe" \
+            --pattern "HamyarSystem-Setup-0.4.19-test-x64.exe" \
             --dir dist
-          gh release download v0.4.18-test \
-            --repo Raminhashemi1/Hamyar-System \
-            --pattern "SHA256SUMS.txt" \
-            --dir dist
-          file="dist/HamyarSystem-Setup-0.4.18-test-x64.exe"
+          file="dist/HamyarSystem-Setup-0.4.19-test-x64.exe"
           test -s "$file"
-          test "$(stat -c%s "$file")" -eq 38665418
-          grep -F "  $(basename "$file")" dist/SHA256SUMS.txt | (cd dist && sha256sum --check -)
+          test "$(stat -c%s "$file")" -eq 38674736
+          printf '%s  %s\n' \
+            "721b0deff88eead9a4446f2e65611669dba1610834d2434eacb7df45432feace" \
+            "$file" | sha256sum --check -
+          echo "Verified source installer: $(sha256sum "$file")"
 
       - name: Publish installer as an Ashpazbashi release asset
         env:
@@ -44,16 +43,16 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          tag="hamyar-system-v0.4.18-mirror"
+          tag="hamyar-system-v0.4.19-mirror"
           gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 || \
             gh release create "$tag" \
               --repo "$GITHUB_REPOSITORY" \
-              --title "Hamyar System 0.4.18 Windows installer" \
-              --notes "Public download mirror for the Windows x64 installer only. Hamyar System source code remains in its private repository."
+              --title "Hamyar System 0.4.19 Windows installer" \
+              --notes "Public download mirror for the verified Windows x64 installer only. Hamyar System source code remains in its private repository."
           gh release upload "$tag" \
-            "dist/HamyarSystem-Setup-0.4.18-test-x64.exe" \
+            "dist/HamyarSystem-Setup-0.4.19-test-x64.exe" \
             --repo "$GITHUB_REPOSITORY" --clobber
           asset_size=$(gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json assets \
-            --jq '.assets[] | select(.name == "HamyarSystem-Setup-0.4.18-test-x64.exe") | .size')
-          test "$asset_size" -eq 38665418
+            --jq '.assets[] | select(.name == "HamyarSystem-Setup-0.4.19-test-x64.exe") | .size')
+          test "$asset_size" -eq 38674736
           echo "Verified public mirror asset size: $asset_size bytes"
