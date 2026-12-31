@@ -44,7 +44,7 @@ jobs:
         shell: pwsh
         run: |
           $actual = (git -C source rev-parse HEAD).Trim()
-          $expected = "8e91bde217cea232f051789683f1b3ad1f71df9d"
+          $expected = "5386a8e171abcf6aae8ea0fca626e0de1e179755"
           if ($actual -ne $expected) { throw "Private source revision mismatch: $actual" }
           "Building private Hamyar source commit $actual"
 
