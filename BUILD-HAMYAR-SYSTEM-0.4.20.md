@@ -1,14 +1,54 @@
-# مسیر ساخت همیار سیستم ۰٫۴٫۲۰ — راهنمای قدیمی (منسوخ)
+# راهنمای ساخت همیار سیستم ۰٫۴٫۲۰
 
-این روش قدیمی به Secret با نام `HAMYAR_REPO_READ_TOKEN` نیاز داشت. دیگر از این مسیر استفاده نمی‌شود و هیچ اقدامی از طرف کاربر لازم نیست.
+## وضعیت فعلی
 
-## مسیر فعلی بدون Token یا Secret
+Workflow ساخت ویندوز در همین شاخه قرار دارد:
 
-از شاخه `hamyar-binary-transfer-0.4.20` و Workflow زیر استفاده می‌شود:
+`.github/workflows/build-hamyar-system-0.4.20.yml`
 
-- Workflow: `.github/workflows/assemble-hamyar-0.4.20-transfer.yml`
-- راهنما: `BUILD-HAMYAR-SYSTEM-0.4.20-TRANSFER.md`
+سورس برنامه در مخزن خصوصی `Raminhashemi1/Hamyar-System` باقی می‌ماند. Workflow عمومی فقط با مجوز خواندن، سورس را روی Runner ویندوز دریافت می‌کند و پس از موفقیت آزمون‌ها، فایل نصب و ZIP را منتشر می‌کند.
 
-این مسیر فقط فایل‌های باینری تأییدشده (Setup، ZIP و checksum) را منتقل می‌کند؛ سورس برنامه در مخزن خصوصی باقی می‌ماند. ابتدا Build خصوصی باید موفق شود و Artifactهای تأییدشده تولید شوند؛ سپس انتقال باینری و انتشار عمومی بدون Token انجام می‌شود.
+نسخه سورس برای این Build دقیقاً روی Commit زیر قفل شده است:
 
-تا پیش از Build و آزمون نصب موفق، نسخه ۰٫۴٫۲۰ منتشرشده یا قابل نصب تلقی نمی‌شود. آخرین نسخه آزمایشی معتبر `v0.4.19-test` است.
+`10fc715076584d0bae2d9449085ca5869ed91dac`
+
+## تنها اقدام لازم برای دسترسی خصوصی
+
+در GitHub یک Fine-grained Personal Access Token بسازید با این محدودیت‌ها:
+
+- Resource owner: `Raminhashemi1`
+- Repository access: فقط `Hamyar-System`
+- Repository permissions: `Contents: Read-only`
+
+سپس در مخزن عمومی `Raminhashemi1/Ashpazbashi` بروید به:
+
+`Settings → Secrets and variables → Actions → New repository secret`
+
+نام Secret را دقیقاً این بگذارید:
+
+`HAMYAR_REPO_READ_TOKEN`
+
+مقدار Token را فقط در GitHub ثبت کنید؛ آن را در چت یا داخل کد قرار ندهید.
+
+## اجرای Build
+
+پس از ثبت Secret، از مسیر زیر Workflow را اجرا کنید:
+
+`Actions → Build Hamyar System 0.4.20 from private source → Run workflow`
+
+Branch را `hamyar-system-build-0.4.20` انتخاب کنید.
+
+Workflow این کنترل‌ها را انجام می‌دهد:
+1. دریافت سورس خصوصی در Commit مشخص‌شده؛
+2. Restore و اجرای آزمون‌های SQLite و برنامه؛
+3. انتشار نسخه Windows x64؛
+4. ساخت Inno Setup؛
+5. نصب بی‌صدا، اجرای self-test و حذف نصب؛
+6. ساخت ZIP قابل‌حمل و SHA-256؛
+7. انتشار عمومی فقط پس از موفقیت تمام کنترل‌ها و راستی‌آزمایی فایل‌های منتشرشده.
+
+سورس خصوصی در پایان Job از Workspace پاک می‌شود و به مخزن عمومی Commit نمی‌شود.
+
+## وضعیت انتشار
+
+تا زمانی که Build، آزمون‌ها و راستی‌آزمایی نصب موفق نشده‌اند، نسخه ۰٫۴٫۲۰ آماده نصب محسوب نمی‌شود. آخرین نسخه آزمایشی معتبر قبلی `v0.4.19-test` است.
