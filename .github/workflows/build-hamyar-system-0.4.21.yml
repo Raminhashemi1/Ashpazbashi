@@ -34,7 +34,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Raminhashemi1/Hamyar-System
-          ref: ee63c33e6f007124c92204de0f25dd4d7d001245
+          ref: 4a591da77d8859ac87912c33d12d5955552fd10e
           token: ${{ secrets.HAMYAR_REPO_READ_TOKEN }}
           path: source
           fetch-depth: 1
@@ -44,7 +44,7 @@ jobs:
         shell: pwsh
         run: |
           $actual = (git -C source rev-parse HEAD).Trim()
-          $expected = "ee63c33e6f007124c92204de0f25dd4d7d001245"
+          $expected = "4a591da77d8859ac87912c33d12d5955552fd10e"
           if ($actual -ne $expected) { throw "Private source revision mismatch: $actual" }
           "Building private Hamyar source commit $actual"
 

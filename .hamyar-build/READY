@@ -1,1 +1,1 @@
-Build Hamyar System 0.4.21 from reviewed private source commit ee63c33e6f007124c92204de0f25dd4d7d001245. Safe deletion of an unused custom control now removes only its empty default ledger; histories and operational links remain protected.
+Build Hamyar System 0.4.21 from reviewed private source commit 4a591da77d8859ac87912c33d12d5955552fd10e. Fixed malformed SQL literal in all-years cash/bank smoke checks.
