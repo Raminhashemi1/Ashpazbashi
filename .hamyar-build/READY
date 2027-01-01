@@ -1,1 +1,1 @@
-Build Hamyar System 0.4.21 from reviewed private source commit 4a591da77d8859ac87912c33d12d5955552fd10e. Fixed malformed SQL literal in all-years cash/bank smoke checks.
+Build Hamyar System 0.4.22 from reviewed private source commit 0c546ae407a1feeac8e05e280adebcd786c4417a. Includes non-operating income and expense accounts, five-level report aggregation, historical direct posting preservation, corrected bank summary links and updated training.
