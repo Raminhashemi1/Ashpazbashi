@@ -34,7 +34,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Raminhashemi1/Hamyar-System
-          ref: 5717fc67fe61df3ec8b1ad71f8757cce13ce3512
+          ref: bdc162a968be0333d1179e765f25d9fcf6c3a4b9
           token: ${{ secrets.HAMYAR_REPO_READ_TOKEN }}
           path: source
           fetch-depth: 1
@@ -44,7 +44,7 @@ jobs:
         shell: pwsh
         run: |
           $actual = (git -C source rev-parse HEAD).Trim()
-          $expected = "5717fc67fe61df3ec8b1ad71f8757cce13ce3512"
+          $expected = "bdc162a968be0333d1179e765f25d9fcf6c3a4b9"
           if ($actual -ne $expected) { throw "Private source revision mismatch: $actual" }
           "Building private Hamyar source commit $actual"
 
@@ -137,7 +137,7 @@ jobs:
           if ($LASTEXITCODE -eq 0) {
             gh release upload $tag $installer $portable $checksums --repo $env:GITHUB_REPOSITORY --clobber
           } else {
-            gh release create $tag $installer $portable $checksums --repo $env:GITHUB_REPOSITORY --target $env:GITHUB_SHA --title "Hamyar System 0.4.22-test — Windows x64" --notes "Windows x64 test build from the private Hamyar-System 0.4.22 source. Adds five-level non-operating income and expense accounts; financial income, bank deposit interest, investment income, financing interest, penalties and non-operating losses; selectable group-to-detail aggregation in trial balance, balance sheet, income statement and general ledger; preservation of historical direct subsidiary postings after details are added; corrected bank-summary account links; updated in-app training and user guide; and expanded CI reconciliation checks that verify visible report rows and totals remain consistent across all five aggregation levels. Source code remains private. Release is published only after SQLite smoke tests, Windows x64 publish, silent installation, installed-app self-test, silent uninstall and SHA-256 verification pass." --prerelease
+            gh release create $tag $installer $portable $checksums --repo $env:GITHUB_REPOSITORY --target $env:GITHUB_SHA --title "Hamyar System 0.4.22-test — Windows x64" --notes "Windows x64 test build from the private Hamyar-System 0.4.22 source. Adds five-level non-operating income and expense accounts; financial income, bank deposit interest, investment income, financing interest, penalties and non-operating losses; selectable group-to-detail aggregation in trial balance, balance sheet, income statement and general ledger; preservation of historical direct subsidiary postings after details are added; corrected bank-summary account links; updated in-app training and user guide; and expanded CI reconciliation checks that verify visible report rows reconcile to totals, gross trial-balance movements and net balances remain invariant across all five aggregation levels, and balance-sheet/income-statement totals remain consistent. Source code remains private. Release is published only after SQLite smoke tests, Windows x64 publish, silent installation, installed-app self-test, silent uninstall and SHA-256 verification pass." --prerelease
           }
           if ($LASTEXITCODE -ne 0) { throw "Publishing the public installer release failed" }
           New-Item -ItemType Directory -Force verify | Out-Null
