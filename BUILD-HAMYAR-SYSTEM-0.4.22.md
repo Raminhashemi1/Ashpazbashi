@@ -2,9 +2,9 @@
 
 This branch builds the reviewed private source commit:
 
-`0c546ae407a1feeac8e05e280adebcd786c4417a`
+`5717fc67fe61df3ec8b1ad71f8757cce13ce3512`
 
-The workflow `.github/workflows/build-hamyar-system-0.4.22.yml` checks out that exact commit from `Raminhashemi1/Hamyar-System`, runs SQLite/application smoke tests, publishes Windows x64, builds and silently installs/uninstalls the Inno Setup installer, verifies the installed application, creates the portable ZIP and SHA-256 checksums, publishes the prerelease `hamyar-system-v0.4.22-test`, downloads the published assets for hash comparison, and uploads a seven-day Actions artifact.
+The workflow `.github/workflows/build-hamyar-system-0.4.22.yml` checks out that exact commit from `Raminhashemi1/Hamyar-System`, runs SQLite/application smoke tests including row-to-total and cross-level reconciliation for trial balance, balance sheet and income statement, publishes Windows x64, builds and silently installs/uninstalls the Inno Setup installer, verifies the installed application, creates the portable ZIP and SHA-256 checksums, publishes the prerelease `hamyar-system-v0.4.22-test`, downloads the published assets for hash comparison, and uploads a seven-day Actions artifact.
 
 ## Required repository secret
 
